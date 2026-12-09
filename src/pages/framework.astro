@@ -1,0 +1,61 @@
+---
+import { actions } from "astro:actions";
+import { getCollection, render } from "astro:content";
+import Layout from "../layouts/Layout.astro";
+import { messages } from "../i18n/messages";
+import ReactCounter from "../components/ReactCounter.jsx";
+import SvelteCounter from "../components/SvelteCounter.svelte";
+import VueCounter from "../components/VueCounter.vue";
+
+export const prerender = false;
+const en = messages.en;
+const guides = await getCollection("guides");
+const entries = await Promise.all(guides.sort((a, b) => a.id.localeCompare(b.id)).map(async (entry) => ({
+  format: entry.data.format,
+  Content: (await render(entry)).Content,
+})));
+const result = Astro.getActionResult(actions.countText);
+---
+
+<Layout titleKey="framework.title">
+  <article class="space-y-8">
+    <h1 data-i18n="framework.title">{en["framework.title"]}</h1>
+    <section id="islands">
+      <h2 data-i18n="framework.islands">{en["framework.islands"]}</h2>
+      <p data-i18n="framework.islandsHelp">{en["framework.islandsHelp"]}</p>
+      <div class="island-buttons flex flex-wrap gap-3">
+        <ReactCounter client:load /><VueCounter client:load /><SvelteCounter client:load />
+      </div>
+    </section>
+    <section id="content">
+      <h2 data-i18n="framework.content">{en["framework.content"]}</h2>
+      <p data-i18n="framework.contentHelp">{en["framework.contentHelp"]}</p>
+      {entries.map(({ format, Content }) => <div data-format={format}><Content /></div>)}
+    </section>
+    <section id="action">
+      <h2 data-i18n="framework.action">{en["framework.action"]}</h2>
+      <form method="POST" action={actions.countText} class="flex flex-wrap items-end gap-3">
+        <label class="grid gap-1">
+          <span data-i18n="framework.input">{en["framework.input"]}</span>
+          <input name="text" required maxlength="80" value={result?.data?.text ?? "Astro"} />
+        </label>
+        <button type="submit" data-i18n="framework.submit">{en["framework.submit"]}</button>
+      </form>
+      {result?.data && <p role="status"><span data-i18n="framework.count">{en["framework.count"]}</span> · <output>{result.data.codePoints}</output></p>}
+      {result?.error && <p role="alert" data-i18n="framework.error">{en["framework.error"]}</p>}
+    </section>
+    <section id="middleware">
+      <h2 data-i18n="framework.middleware">{en["framework.middleware"]}</h2>
+      <p data-i18n="framework.middlewareHelp">{en["framework.middlewareHelp"]}</p>
+      <code data-request-id>{Astro.locals.demoRequestId}</code>
+    </section>
+  </article>
+</Layout>
+
+<style>
+  h1 { font-size: 1.75rem; font-weight: 650; }
+  h2 { font-size: 1.2rem; font-weight: 600; }
+  section { display: grid; gap: .6rem; border-top: 1px solid var(--border); padding-top: 1rem; }
+  input, button, .island-buttons :global(button) { border: 1px solid var(--border-strong); border-radius: .25rem; padding: .4rem .75rem; background: var(--surface); }
+  button, .island-buttons :global(button) { cursor: pointer; }
+</style>
