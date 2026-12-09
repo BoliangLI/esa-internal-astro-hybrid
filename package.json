@@ -10,7 +10,7 @@
     "check": "astro check"
   },
   "dependencies": {
-    "@alicloud-esa/astro": "^0.1.1-beta.0",
+    "@alicloud-esa/astro": "^0.1.1-beta.1",
     "@alicloud-esa/functions": "^0.1.0",
     "@astrojs/mdx": "8.0.2",
     "@astrojs/react": "6.0.1",
