@@ -120,8 +120,8 @@ const generationId = crypto.randomUUID().slice(0, 8);
           </h2>
           <p class="mt-1 mb-0 text-xs text-[var(--ink-secondary)]">
             Trigger any invalidation method below; auto-probe immediately
-            re-fetches GET /revalidate to verify X-ESA-Cache: MISS and the new
-            Generation ID.
+            re-fetches GET /revalidate to verify the new Generation ID and
+            refreshed Age.
           </p>
         </div>
         <div class="flex items-center gap-2.5">
