@@ -224,7 +224,7 @@ const en = {
   "image.card1.title": "01 · Remote Image",
   "image.card1.desc1": "External HTTPS PNG (1004 × 986) authorized in",
   "image.card1.desc2":
-    ", resized to 502 × 493 and converted to WebP at quality 75 via",
+    ", resized to 640 × 629 and converted to WebP at quality 75 via",
   "image.card1.desc3": ".",
   "image.card2.title": "02 · Static Import",
   "image.card2.desc1": "Imported from",
@@ -243,7 +243,7 @@ const en = {
   "image.resize.eyebrow": "SAME-IMAGE RESIZE COMPARISON",
   "image.resize.heading": "Resize Effect (64px → 256px → 640px)",
   "image.resize.desc":
-    "Uses the same 1280 × 800 source PNG (847 KB) at three target widths (quality 75, WebP). Switch between Actual Size (1:1 CSS width) to see true physical dimensions and Equal Width to inspect clarity loss when small bitmaps are stretched.",
+    "Uses the same 1280 × 800 source PNG at three target widths (quality 75, WebP), rendered at raw pixel dimensions without CSS scaling.",
   "image.resize.modeActual": "Actual Size (1:1)",
   "image.resize.modeEqual": "Equal Width (Compare Clarity)",
   "image.resize.tier1": "Small · 64 × 40",
@@ -252,7 +252,7 @@ const en = {
   "image.quality.eyebrow": "SAME-IMAGE QUALITY COMPARISON",
   "image.quality.heading": "Quality Effect (q=5 vs q=50 vs q=95)",
   "image.quality.desc":
-    "Same 1280 × 800 source resized to identical 640 × 400 WebP dimensions across three quality levels. Toggle Detail Zoom to inspect compression artifacts alongside the live byte size below.",
+    "Same 1280 × 800 source resized to 640 × 400 WebP across three quality levels, rendered at raw pixel dimensions.",
   "image.quality.zoomOff": "1× Normal",
   "image.quality.zoomOn": "2.5× Detail Zoom",
   "image.quality.tierLow": "Low · quality=5",
@@ -555,7 +555,7 @@ const zh: Record<MessageKey, string> = {
   "image.card1.desc1": "已在",
   "image.card1.desc2":
     " 中授权的外部 HTTPS PNG（1004 × 986），经由",
-  "image.card1.desc3": " 缩放为 502 × 493 并以 75 质量转为 WebP。",
+  "image.card1.desc3": " 缩放为 640 × 629 并以 75 质量转为 WebP。",
   "image.card2.title": "02 · 静态导入",
   "image.card2.desc1": "导入自",
   "image.card2.desc2": "（1280 × 800），在",
@@ -573,7 +573,7 @@ const zh: Record<MessageKey, string> = {
   "image.resize.eyebrow": "同图缩放效果对比",
   "image.resize.heading": "缩放对比（64px → 256px → 640px）",
   "image.resize.desc":
-    "使用同一张 1280 × 800 原图（847 KB PNG），固定 quality=75 与 WebP 格式输出三个宽度。可在「实际像素大小」下直观看到尺寸差异，或切换到「同宽放大检视」对比小图拉伸后的模糊与像素感。",
+    "使用同一张 1280 × 800 原图，固定 quality=75 与 WebP 格式输出三个宽度，按返回图片的真实像素尺寸直接渲染，不做 CSS 缩放。",
   "image.resize.modeActual": "实际像素大小 (1:1)",
   "image.resize.modeEqual": "同宽放大检视清晰度",
   "image.resize.tier1": "小图 · 64 × 40",
@@ -582,7 +582,7 @@ const zh: Record<MessageKey, string> = {
   "image.quality.eyebrow": "同图质量压缩对比",
   "image.quality.heading": "质量对比（q=5 vs q=50 vs q=95）",
   "image.quality.desc":
-    "同一张图固定输出 640 × 400 WebP，仅改变质量参数。可开启「2.5× 细节放大」并结合下方实时体积，直观对比不同压缩质量的画质与字节数变化。",
+    "同一张图固定输出 640 × 400 WebP，仅改变质量参数，按真实像素尺寸直接渲染。",
   "image.quality.zoomOff": "1× 正常视图",
   "image.quality.zoomOn": "2.5× 细节放大",
   "image.quality.tierLow": "低质量 · quality=5",
