@@ -78,20 +78,29 @@ const generationId = crypto.randomUUID().slice(0, 8);
     <section
       class="rounded-sm border border-[var(--border)] bg-[var(--surface)] p-5"
       data-generated-at={generatedAt}
+      data-generation-id={generationId}
       data-ttl={REVALIDATE_SECONDS}
       id="rev-clock"
     >
-      <div class="flex flex-wrap items-baseline justify-between gap-2">
-        <span class="text-xs font-medium uppercase tracking-wider text-[var(--ink-muted)]">
-          Edge Cache Freshness Window
-        </span>
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-xs font-medium uppercase tracking-wider text-[var(--ink-muted)]">
+            Edge Cache Freshness Window
+          </span>
+          <span
+            id="rev-source-badge"
+            class="rounded-xs border border-[var(--border)] bg-[var(--surface-subtle)] px-1.5 py-0.5 font-mono text-[10px] font-medium text-[var(--ink-muted)]"
+          >
+            Syncing L1 Age…
+          </span>
+        </div>
         <span id="rev-now" class="font-mono text-xs text-[var(--ink-secondary)]">
           Synchronizing...
         </span>
       </div>
       <div class="mt-3 flex flex-wrap items-baseline gap-x-6 gap-y-2">
         <div>
-          <div class="text-xs text-[var(--ink-muted)]">Elapsed Age</div>
+          <div id="rev-age-label" class="text-xs text-[var(--ink-muted)]">Elapsed Age</div>
           <div id="rev-age" class="mt-0.5 font-mono text-xl font-semibold text-[var(--ink)]">
             --
           </div>
@@ -100,6 +109,14 @@ const generationId = crypto.randomUUID().slice(0, 8);
           <div class="text-xs text-[var(--ink-muted)]">Cache State</div>
           <div id="rev-status" class="mt-0.5 font-mono text-sm font-medium text-[var(--ink)]">
             60s window
+          </div>
+        </div>
+        <div id="rev-origin-wrap" class="hidden">
+          <div id="rev-origin-label" class="text-xs text-[var(--ink-muted)]">
+            Origin Snapshot (Local Est.)
+          </div>
+          <div id="rev-origin-age" class="mt-0.5 font-mono text-sm font-medium text-[var(--ink-secondary)]">
+            --
           </div>
         </div>
       </div>
@@ -285,37 +302,155 @@ const generationId = crypto.randomUUID().slice(0, 8);
   </div>
 
   <script>
+    interface EsaIsrProbeResultDetail {
+      path: string;
+      age: number | null;
+      sampledAt: number;
+      generationId: string | null;
+      generatedAt: string | null;
+      cacheStatus: string | null;
+    }
+
     const root = document.getElementById("rev-clock");
     const nowEl = document.getElementById("rev-now");
+    const badgeEl = document.getElementById("rev-source-badge");
+    const ageLabelEl = document.getElementById("rev-age-label");
     const ageEl = document.getElementById("rev-age");
     const statusEl = document.getElementById("rev-status");
+    const originWrapEl = document.getElementById("rev-origin-wrap");
+    const originLabelEl = document.getElementById("rev-origin-label");
+    const originAgeEl = document.getElementById("rev-origin-age");
     const barEl = document.getElementById("rev-bar");
     const generatedMs = Date.parse(root?.dataset.generatedAt ?? "");
+    const pageGenId =
+      root?.dataset.generationId ??
+      document.querySelector("[data-isr-generation-id]")?.getAttribute("data-isr-generation-id") ??
+      null;
     const ttl = Number(root?.dataset.ttl ?? "60");
+
+    let probe: EsaIsrProbeResultDetail | null = null;
+    const cached = (
+      window as Window & { __esaLastIsrProbeResult?: EsaIsrProbeResultDetail }
+    ).__esaLastIsrProbeResult;
+    if (
+      cached &&
+      cached.path === window.location.pathname &&
+      performance.now() - cached.sampledAt < 5000
+    ) {
+      probe = cached;
+    }
 
     function tick() {
       const now = Date.now();
+      const perfNow = performance.now();
+      const isZh = window.__esaI18n?.getLocale() === "zh";
       if (nowEl) nowEl.textContent = new Date(now).toISOString();
-      if (!Number.isNaN(generatedMs)) {
-        const elapsed = Math.max(0, Math.floor((now - generatedMs) / 1000));
-        if (ageEl) ageEl.textContent = `${elapsed}s`;
-        const pct = Math.min(100, Math.round((elapsed / ttl) * 100));
-        if (barEl) {
-          barEl.style.width = `${pct}%`;
-          barEl.className = `h-full transition-all duration-500 ${
-            elapsed >= ttl ? "bg-amber-600" : "bg-[var(--accent)]"
-          }`;
+
+      const originElapsed = !Number.isNaN(generatedMs)
+        ? Math.max(0, Math.floor((now - generatedMs) / 1000))
+        : null;
+      const l1LiveAge =
+        probe && probe.age !== null
+          ? probe.age + Math.max(0, Math.floor((perfNow - probe.sampledAt) / 1000))
+          : null;
+      const snapshotSuperseded = Boolean(
+        probe && pageGenId && probe.generationId && pageGenId !== probe.generationId
+      );
+      const syncedWithL1 = Boolean(!snapshotSuperseded && l1LiveAge !== null);
+      const activeAge = syncedWithL1 ? l1LiveAge : originElapsed;
+      const isExpired = snapshotSuperseded || (activeAge !== null && activeAge >= ttl);
+      const pct = snapshotSuperseded
+        ? 100
+        : activeAge !== null
+          ? Math.min(100, Math.round((activeAge / ttl) * 100))
+          : 0;
+
+      if (badgeEl) {
+        if (snapshotSuperseded) {
+          badgeEl.textContent = isZh ? "L1 快照已更新" : "L1 Snapshot Updated";
+          badgeEl.className =
+            "rounded-xs border border-amber-300 bg-amber-50 px-1.5 py-0.5 font-mono text-[10px] font-medium text-amber-800";
+        } else if (syncedWithL1) {
+          badgeEl.textContent = isZh ? "已对齐 L1 Age" : "Synced with L1 Age";
+          badgeEl.className =
+            "rounded-xs border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 font-mono text-[10px] font-medium text-emerald-800";
+        } else if (probe) {
+          badgeEl.textContent = isZh
+            ? "本地时钟估算（无 L1 Age 头）"
+            : "Local Clock Est. (no L1 Age)";
+          badgeEl.className =
+            "rounded-xs border border-[var(--border)] bg-[var(--surface-subtle)] px-1.5 py-0.5 font-mono text-[10px] font-medium text-[var(--ink-muted)]";
+        } else {
+          badgeEl.textContent = isZh ? "正在对齐 L1 Age…" : "Syncing L1 Age…";
+          badgeEl.className =
+            "rounded-xs border border-[var(--border)] bg-[var(--surface-subtle)] px-1.5 py-0.5 font-mono text-[10px] font-medium text-[var(--ink-muted)]";
         }
-        if (statusEl) {
-          statusEl.textContent =
-            elapsed >= ttl
-              ? `Expired (${elapsed}s / ${ttl}s) — reload or revalidate`
-              : `Fresh (${elapsed}s / ${ttl}s)`;
+      }
+
+      if (ageLabelEl) {
+        ageLabelEl.textContent = syncedWithL1
+          ? isZh
+            ? "L1 缓存年龄（Age）"
+            : "L1 Cache Age"
+          : isZh
+            ? "源站快照耗时（本地估算）"
+            : "Origin Snapshot (Local Est.)";
+      }
+
+      if (ageEl) ageEl.textContent = activeAge !== null ? `${activeAge}s` : "--";
+
+      if (originWrapEl) {
+        if (syncedWithL1 && originElapsed !== null) {
+          originWrapEl.classList.remove("hidden");
+          if (originLabelEl) {
+            originLabelEl.textContent = isZh
+              ? "源站快照耗时（本地估算）"
+              : "Origin Snapshot (Local Est.)";
+          }
+          if (originAgeEl) originAgeEl.textContent = `${originElapsed}s`;
+        } else {
+          originWrapEl.classList.add("hidden");
+        }
+      }
+
+      if (barEl) {
+        barEl.style.width = `${pct}%`;
+        barEl.className = `h-full transition-all duration-500 ${
+          isExpired ? "bg-amber-600" : "bg-[var(--accent)]"
+        }`;
+      }
+
+      if (statusEl) {
+        if (snapshotSuperseded && probe?.generationId) {
+          statusEl.textContent = isZh
+            ? `L1 已切换为新快照 ${probe.generationId}${
+                l1LiveAge !== null ? `（Age ${l1LiveAge}s）` : ""
+              } — 刷新页面查看`
+            : `L1 now serves newer snapshot ${probe.generationId}${
+                l1LiveAge !== null ? ` (Age ${l1LiveAge}s)` : ""
+              } — reload page to view`;
+        } else if (activeAge !== null) {
+          statusEl.textContent = isExpired
+            ? isZh
+              ? `已过期（${activeAge}s / ${ttl}s）— 刷新或按需更新`
+              : `Expired (${activeAge}s / ${ttl}s) — reload or revalidate`
+            : isZh
+              ? `有效期内（${activeAge}s / ${ttl}s）`
+              : `Fresh (${activeAge}s / ${ttl}s)`;
         }
       }
     }
+
+    window.addEventListener("esa-isr-probe-result", (event) => {
+      const detail = (event as CustomEvent<EsaIsrProbeResultDetail>).detail;
+      if (!detail || detail.path !== window.location.pathname) return;
+      probe = detail;
+      tick();
+    });
+
     tick();
-    window.setInterval(tick, 1000);
+    window.__esaI18n?.onChange(tick);
+    window.setInterval(tick, 500);
 
     const DEMO_TAG = "revalidate-demo";
     const DEMO_PATH = "/revalidate";

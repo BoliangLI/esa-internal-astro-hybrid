@@ -234,6 +234,7 @@ import { messages } from "../i18n/messages";
         credentials: "same-origin",
         headers: { Accept: accept || "text/html" },
       });
+      const sampledAt = performance.now();
       const html = await res.text();
       const latencyMs = Math.round(performance.now() - start);
       const headers = collectCacheHeaders(res.headers);
@@ -241,6 +242,30 @@ import { messages } from "../i18n/messages";
         html.match(/data-isr-generation-id="([^"]+)"/)?.[1] ?? null;
       const generatedAt =
         html.match(/data-isr-generated-at="([^"]+)"/)?.[1] ?? null;
+      const rawAge = res.headers.get("age");
+      const parsedAge =
+        rawAge !== null && /^\d+$/.test(rawAge.trim())
+          ? Number.parseInt(rawAge.trim(), 10)
+          : null;
+      const cacheStatus =
+        [res.headers.get("x-site-cache-status"), res.headers.get("x-esa-cache")]
+          .filter(Boolean)
+          .join(" / ") || null;
+
+      const probeResult = {
+        path: window.location.pathname,
+        age: parsedAge,
+        sampledAt,
+        generationId,
+        generatedAt,
+        cacheStatus,
+      };
+      (
+        window as Window & { __esaLastIsrProbeResult?: typeof probeResult }
+      ).__esaLastIsrProbeResult = probeResult;
+      window.dispatchEvent(
+        new CustomEvent("esa-isr-probe-result", { detail: probeResult })
+      );
 
       seq += 1;
       const record: ProbeRecord = {
@@ -251,8 +276,8 @@ import { messages } from "../i18n/messages";
         generationId,
         generatedAt,
         headers,
-        esaCache: [res.headers.get("x-site-cache-status"), res.headers.get("x-esa-cache")].filter(Boolean).join(" / ") || null,
-        age: res.headers.get("age"),
+        esaCache: cacheStatus,
+        age: rawAge,
         cdnCacheControl: res.headers.get("cdn-cache-control"),
       };
 
