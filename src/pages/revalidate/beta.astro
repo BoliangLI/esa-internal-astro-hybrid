@@ -1,0 +1,65 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import IsrHeadersInspector from "../../components/IsrHeadersInspector.astro";
+
+export const prerender = false;
+
+// Intentionally does NOT call Astro.cache.set():
+// Caching for `/revalidate/beta` is declared centrally in `astro.config.mjs`
+// via `adapter: esa({ isr: { routes: { "/revalidate/beta": ... } } })`.
+const generatedAt = new Date().toISOString();
+const generationId = crypto.randomUUID().slice(0, 8);
+const queryString = [...Astro.url.searchParams.entries()]
+  .map(([k, v]) => `${k}=${v}`)
+  .sort()
+  .join("&");
+const tags = ["rev-shared", "rev-group-b", "rev-item-beta"];
+---
+
+<Layout titleKey="isr.pageTitle">
+  <div class="space-y-6">
+    <nav class="flex flex-wrap items-center gap-2 rounded-sm border border-[var(--border)] bg-[var(--surface)] px-4 py-2.5 font-mono text-xs">
+      <a href="/revalidate" class="rounded-xs border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1 text-[var(--ink)] no-underline hover:border-[var(--accent)]">/revalidate (Hub)</a>
+      <a href="/revalidate/alpha" class="rounded-xs border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1 text-[var(--ink)] no-underline hover:border-[var(--accent)]">/revalidate/alpha (Astro.cache)</a>
+      <a href="/revalidate/beta" class="rounded-xs border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1 text-[var(--ink)] no-underline hover:border-[var(--accent)]">/revalidate/beta (Adapter Route ISR)</a>
+      <a href="/revalidate/control" class="rounded-xs border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1 text-[var(--ink)] no-underline hover:border-[var(--accent)]">/revalidate/control (Control)</a>
+    </nav>
+
+    <header class="border-t-2 border-[var(--ink)] pt-5">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="rounded-xs border border-purple-200 bg-purple-50 px-2 py-0.5 font-mono text-[11px] font-medium text-purple-800">
+          Adapter Route ISR · 60s TTL · /revalidate/beta
+        </span>
+        <span class="font-mono text-xs text-[var(--ink-muted)]">
+          tags: {tags.join(", ")}
+        </span>
+      </div>
+      <h1 class="mt-3 text-2xl font-semibold tracking-tight text-[var(--ink)]">
+        Revalidate Topology Node: /revalidate/beta (Adapter Config)
+      </h1>
+    </header>
+
+    <section
+      class="grid gap-4 sm:grid-cols-3"
+      data-isr-generated-at={generatedAt}
+      data-isr-generation-id={generationId}
+      data-isr-query={queryString}
+    >
+      <div class="rounded-sm border border-[var(--border)] bg-[var(--surface)] p-4">
+        <div class="text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">Generation ID</div>
+        <div class="mt-1.5 font-mono text-sm font-semibold text-[var(--accent)]">{generationId}</div>
+        <div class="mt-0.5 font-mono text-[10px] text-[var(--ink-muted)]">{generatedAt}</div>
+      </div>
+      <div class="rounded-sm border border-[var(--border)] bg-[var(--surface)] p-4">
+        <div class="text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">QueryString</div>
+        <div class="mt-1.5 font-mono text-xs font-semibold text-[var(--ink)]">{queryString || "(none)"}</div>
+      </div>
+      <div class="rounded-sm border border-[var(--border)] bg-[var(--surface)] p-4">
+        <div class="text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">Declaration Mode</div>
+        <div class="mt-1.5 font-mono text-xs font-semibold text-[var(--ink)]">esa(&#123; isr.routes &#125;)</div>
+      </div>
+    </section>
+
+    <IsrHeadersInspector />
+  </div>
+</Layout>

@@ -6,17 +6,33 @@ export const POST: APIRoute = async ({ cache, request }) => {
   const body = (await request.json().catch(() => ({}))) as {
     mode?: "tag" | "path";
     tag?: string;
+    tags?: string[];
     path?: string;
+    paths?: string[];
   };
 
   const mode = body.mode ?? "tag";
-  const tag = (body.tag || "revalidate-demo").trim();
-  const targetPath = (body.path || "/revalidate").trim();
+  const tags = (
+    Array.isArray(body.tags) && body.tags.length > 0
+      ? body.tags
+      : [body.tag || "revalidate-demo"]
+  )
+    .map((item) => String(item).trim())
+    .filter(Boolean);
+  const paths = (
+    Array.isArray(body.paths) && body.paths.length > 0
+      ? body.paths
+      : [body.path || "/revalidate"]
+  )
+    .map((item) => String(item).trim())
+    .filter(Boolean);
 
   if (mode === "path") {
-    await cache.invalidate({ path: targetPath });
+    for (const p of paths) {
+      await cache.invalidate({ path: p });
+    }
   } else {
-    await cache.invalidate({ tags: [tag] });
+    await cache.invalidate({ tags });
   }
 
   return Response.json(
@@ -24,7 +40,7 @@ export const POST: APIRoute = async ({ cache, request }) => {
       ok: true,
       method: "Astro.cache (context.cache.invalidate)",
       mode,
-      target: mode === "path" ? targetPath : tag,
+      target: mode === "path" ? (paths.length === 1 ? paths[0] : paths) : tags,
       timestamp: new Date().toISOString(),
     },
     {

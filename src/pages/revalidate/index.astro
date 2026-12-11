@@ -1,0 +1,467 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import IsrHeadersInspector from "../../components/IsrHeadersInspector.astro";
+
+export const prerender = false;
+
+const REVALIDATE_SECONDS = 60;
+const STALE_WINDOW_SECONDS = 120;
+const HUB_TAGS = ["revalidate-demo", "rev-shared", "rev-hub"];
+
+Astro.cache.set({
+  maxAge: REVALIDATE_SECONDS,
+  swr: STALE_WINDOW_SECONDS,
+  tags: HUB_TAGS,
+});
+
+const generatedAt = new Date().toISOString();
+const generationId = crypto.randomUUID().slice(0, 8);
+---
+
+<Layout titleKey="isr.pageTitle">
+  <div class="space-y-8">
+    <nav class="flex flex-wrap items-center gap-2 rounded-sm border border-[var(--border)] bg-[var(--surface)] px-4 py-2.5 font-mono text-xs">
+      <a href="/revalidate" class="rounded-xs border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1 text-[var(--ink)] no-underline hover:border-[var(--accent)]">/revalidate (Hub)</a>
+      <a href="/revalidate/alpha" class="rounded-xs border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1 text-[var(--ink)] no-underline hover:border-[var(--accent)]">/revalidate/alpha (Astro.cache)</a>
+      <a href="/revalidate/beta" class="rounded-xs border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1 text-[var(--ink)] no-underline hover:border-[var(--accent)]">/revalidate/beta (Adapter Route ISR)</a>
+      <a href="/revalidate/control" class="rounded-xs border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1 text-[var(--ink)] no-underline hover:border-[var(--accent)]">/revalidate/control (Control)</a>
+    </nav>
+
+    <header class="border-t-2 border-[var(--ink)] pt-5">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="rounded-xs border border-orange-200 bg-orange-50 px-2 py-0.5 font-mono text-[11px] font-medium text-orange-800">
+          ISR · 60s TTL · Complex Multi-Node Topology
+        </span>
+        <span class="font-mono text-xs text-[var(--ink-muted)]">
+          shared: rev-shared · groups: rev-group-a / rev-group-b · control: rev-control
+        </span>
+      </div>
+      <h1 class="mt-3 text-2xl font-semibold tracking-tight text-[var(--ink)]">
+        Complex Multi-Node Revalidation (Astro 7)
+      </h1>
+      <p class="mt-2 max-w-3xl text-sm leading-relaxed text-[var(--ink-secondary)]">
+        Mixes <code class="font-mono text-xs">Astro.cache.set()</code> pages/APIs with adapter-level
+        <code class="font-mono text-xs">esa(&#123; isr.routes &#125;)</code> (<code class="font-mono text-xs">/revalidate/beta</code>) under shared tags,
+        QueryString variants, batch multi-tag/multi-path purges, and an isolated control group.
+      </p>
+    </header>
+
+    <section
+      class="grid gap-4 sm:grid-cols-3"
+      data-isr-generated-at={generatedAt}
+      data-isr-generation-id={generationId}
+    >
+      <div class="rounded-sm border border-[var(--border)] bg-[var(--surface)] p-4">
+        <div class="text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">
+          Cached Snapshot (UTC)
+        </div>
+        <div class="mt-1.5 font-mono text-sm font-semibold text-[var(--ink)]">
+          {generatedAt}
+        </div>
+      </div>
+      <div class="rounded-sm border border-[var(--border)] bg-[var(--surface)] p-4">
+        <div class="text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">
+          Generation ID
+        </div>
+        <div class="mt-1.5 font-mono text-sm font-semibold text-[var(--accent)]">
+          {generationId}
+        </div>
+      </div>
+      <div class="rounded-sm border border-[var(--border)] bg-[var(--surface)] p-4">
+        <div class="text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">
+          Hub Cache-Tag
+        </div>
+        <div class="mt-1.5 font-mono text-xs font-semibold text-[var(--ink)]">
+          {HUB_TAGS.join(", ")}
+        </div>
+      </div>
+    </section>
+
+    <section
+      class="rounded-sm border border-[var(--border)] bg-[var(--surface)] p-5"
+      data-generated-at={generatedAt}
+      data-generation-id={generationId}
+      data-ttl={REVALIDATE_SECONDS}
+      id="rev-clock"
+    >
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-xs font-medium uppercase tracking-wider text-[var(--ink-muted)]">
+            Edge Cache Freshness Window
+          </span>
+          <span
+            id="rev-source-badge"
+            class="rounded-xs border border-[var(--border)] bg-[var(--surface-subtle)] px-1.5 py-0.5 font-mono text-[10px] font-medium text-[var(--ink-muted)]"
+          >
+            Syncing L1 Age…
+          </span>
+        </div>
+        <span id="rev-now" class="font-mono text-xs text-[var(--ink-secondary)]">
+          Synchronizing...
+        </span>
+      </div>
+      <div class="mt-3 flex flex-wrap items-baseline gap-x-6 gap-y-2">
+        <div>
+          <div id="rev-age-label" class="text-xs text-[var(--ink-muted)]">Elapsed Age</div>
+          <div id="rev-age" class="mt-0.5 font-mono text-xl font-semibold text-[var(--ink)]">--</div>
+        </div>
+        <div>
+          <div class="text-xs text-[var(--ink-muted)]">Cache State</div>
+          <div id="rev-status" class="mt-0.5 font-mono text-sm font-medium text-[var(--ink)]">60s window</div>
+        </div>
+        <div id="rev-origin-wrap" class="hidden">
+          <div id="rev-origin-label" class="text-xs text-[var(--ink-muted)]">Origin Snapshot (Local Est.)</div>
+          <div id="rev-origin-age" class="mt-0.5 font-mono text-sm font-medium text-[var(--ink-secondary)]">--</div>
+        </div>
+      </div>
+      <div class="mt-4 h-1.5 w-full overflow-hidden rounded-xs bg-[var(--surface-subtle)]">
+        <div id="rev-bar" class="h-full bg-[var(--accent)] transition-all duration-500" style="width: 0%" />
+      </div>
+    </section>
+
+    <section class="rounded-sm border border-[var(--border)] bg-[var(--surface)]">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] px-5 py-3.5">
+        <h2 class="m-0 text-xs font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+          Multi-Node Topology &amp; Revalidation Workbench (All 3 Astro Methods)
+        </h2>
+        <div class="flex items-center gap-2.5">
+          <label class="inline-flex cursor-pointer items-center gap-1.5 font-mono text-xs text-[var(--ink-secondary)]">
+            <input id="rev-auto-probe" type="checkbox" checked class="accent-[var(--accent)]" />
+            Auto-probe
+          </label>
+          <button
+            id="rev-matrix-btn"
+            type="button"
+            class="cursor-pointer rounded-sm bg-[var(--accent)] px-3 py-1.5 font-mono text-xs font-medium text-white"
+          >
+            Probe All 11 Nodes
+          </button>
+          <button
+            id="rev-reload-btn"
+            type="button"
+            class="cursor-pointer rounded-sm border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 font-mono text-xs font-medium text-[var(--ink)]"
+          >
+            Reload
+          </button>
+        </div>
+      </div>
+
+      <div class="border-b border-[var(--border)] px-5 py-4 overflow-x-auto">
+        <table class="w-full border-collapse text-left font-mono text-[11px]">
+          <thead>
+            <tr class="border-b border-[var(--border)] text-[var(--ink-muted)]">
+              <th class="py-1.5 pr-3">Node</th>
+              <th class="py-1.5 pr-3">URL</th>
+              <th class="py-1.5 pr-3">Tags</th>
+              <th class="py-1.5 pr-3">Snapshot ID</th>
+              <th class="py-1.5 pr-3">Cache / Age</th>
+              <th class="py-1.5 text-right">Delta</th>
+            </tr>
+          </thead>
+          <tbody id="rev-matrix-body" class="divide-y divide-[var(--border)] text-[var(--ink-secondary)]" />
+        </table>
+      </div>
+
+      <div class="grid gap-4 p-5 lg:grid-cols-3">
+        <div class="flex flex-col justify-between rounded-sm border border-[var(--border)] bg-[var(--bg)] p-4">
+          <span class="w-fit rounded-xs border border-blue-200 bg-blue-50 px-2 py-0.5 font-mono text-[11px] font-medium text-blue-800">
+            1 · Native Astro Cache API
+          </span>
+          <div class="mt-3 flex flex-col gap-2">
+            <button type="button" data-rev-action="astro-group-a" class="w-full cursor-pointer rounded-sm bg-blue-700 px-3 py-1.5 text-left font-mono text-xs font-medium text-white disabled:opacity-50">
+              cache.invalidate(&#123; tags: ['rev-group-a'] &#125;)
+            </button>
+            <button type="button" data-rev-action="astro-shared" class="w-full cursor-pointer rounded-sm bg-[var(--ink)] px-3 py-1.5 text-left font-mono text-xs font-medium text-white disabled:opacity-50">
+              cache.invalidate(&#123; tags: ['rev-shared'] &#125;) [Mixed ISR]
+            </button>
+            <button type="button" data-rev-action="astro-batch-tags" class="w-full cursor-pointer rounded-sm border border-blue-200 bg-blue-50 px-3 py-1.5 text-left font-mono text-xs font-medium text-blue-900 disabled:opacity-50">
+              Batch Tags: ['rev-group-a', 'rev-group-b']
+            </button>
+            <button type="button" data-rev-action="astro-path-beta" class="w-full cursor-pointer rounded-sm border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-left font-mono text-xs font-medium text-[var(--ink)] disabled:opacity-50">
+              cache.invalidate(&#123; path: '/revalidate/beta' &#125;)
+            </button>
+          </div>
+        </div>
+
+        <div class="flex flex-col justify-between rounded-sm border border-[var(--border)] bg-[var(--bg)] p-4">
+          <span class="w-fit rounded-xs border border-emerald-200 bg-emerald-50 px-2 py-0.5 font-mono text-[11px] font-medium text-emerald-800">
+            2 · @alicloud-esa/functions
+          </span>
+          <div class="mt-3 flex flex-col gap-2">
+            <button type="button" data-rev-action="fn-batch-tags" class="w-full cursor-pointer rounded-sm bg-emerald-700 px-3 py-1.5 text-left font-mono text-xs font-medium text-white disabled:opacity-50">
+              Batch Tags: ['rev-group-a', 'rev-group-b']
+            </button>
+            <button type="button" data-rev-action="fn-batch-paths" class="w-full cursor-pointer rounded-sm border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-left font-mono text-xs font-medium text-emerald-900 disabled:opacity-50">
+              Batch Paths: [alpha, beta, catalog]
+            </button>
+            <button type="button" data-rev-action="fn-qs" class="w-full cursor-pointer rounded-sm border border-emerald-200 bg-white px-3 py-1.5 text-left font-mono text-xs font-medium text-emerald-900 disabled:opacity-50">
+              Query URL: /api/revalidate-feed/query?region=cn&amp;v=1
+            </button>
+          </div>
+        </div>
+
+        <div class="flex flex-col justify-between rounded-sm border border-[var(--border)] bg-[var(--bg)] p-4">
+          <div>
+            <span class="rounded-xs border border-amber-200 bg-amber-50 px-2 py-0.5 font-mono text-[11px] font-medium text-amber-800">
+              3 · POST /__esa_revalidate
+            </span>
+            <label class="mt-3 block">
+              <span class="font-mono text-[11px] text-[var(--ink-muted)]">x-revalidate-token</span>
+              <input id="rev-token-input" type="text" value="local-purge-token" class="mt-1 w-full rounded-sm border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 font-mono text-xs text-[var(--ink)]" />
+            </label>
+          </div>
+          <div class="mt-3 flex flex-col gap-2">
+            <button type="button" data-rev-action="ep-batch-tags" class="w-full cursor-pointer rounded-sm bg-amber-700 px-3 py-1.5 text-left font-mono text-xs font-medium text-white disabled:opacity-50">
+              &#123; tags: ['rev-group-a', 'rev-group-b'] &#125;
+            </button>
+            <button type="button" data-rev-action="ep-batch-paths" class="w-full cursor-pointer rounded-sm border border-amber-200 bg-amber-50 px-3 py-1.5 text-left font-mono text-xs font-medium text-amber-900 disabled:opacity-50">
+              &#123; paths: ['/revalidate/alpha', '/revalidate/beta'] &#125;
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div id="rev-log-wrap" class="hidden border-t border-[var(--border)] px-5 py-4">
+        <div id="rev-log-meta" class="font-mono text-xs font-semibold text-[var(--ink)]" />
+        <pre id="rev-log-json" class="mt-2 overflow-x-auto rounded-sm border border-[var(--border)] bg-[var(--bg)] p-3 font-mono text-[11px]" />
+      </div>
+    </section>
+
+    <IsrHeadersInspector />
+  </div>
+
+  <script>
+    interface EsaIsrProbeResultDetail {
+      path: string;
+      age: number | null;
+      sampledAt: number;
+      generationId: string | null;
+      generatedAt: string | null;
+      cacheStatus: string | null;
+    }
+
+    const root = document.getElementById("rev-clock");
+    const nowEl = document.getElementById("rev-now");
+    const badgeEl = document.getElementById("rev-source-badge");
+    const ageLabelEl = document.getElementById("rev-age-label");
+    const ageEl = document.getElementById("rev-age");
+    const statusEl = document.getElementById("rev-status");
+    const originWrapEl = document.getElementById("rev-origin-wrap");
+    const originLabelEl = document.getElementById("rev-origin-label");
+    const originAgeEl = document.getElementById("rev-origin-age");
+    const barEl = document.getElementById("rev-bar");
+    const generatedMs = Date.parse(root?.dataset.generatedAt ?? "");
+    const pageGenId =
+      root?.dataset.generationId ??
+      document.querySelector("[data-isr-generation-id]")?.getAttribute("data-isr-generation-id") ??
+      null;
+    const ttl = Number(root?.dataset.ttl ?? "60");
+
+    let probe: EsaIsrProbeResultDetail | null = null;
+    const cached = (
+      window as Window & { __esaLastIsrProbeResult?: EsaIsrProbeResultDetail }
+    ).__esaLastIsrProbeResult;
+    if (
+      cached &&
+      cached.path === window.location.pathname &&
+      performance.now() - cached.sampledAt < 5000
+    ) {
+      probe = cached;
+    }
+
+    function tick() {
+      const now = Date.now();
+      const perfNow = performance.now();
+      const isZh = window.__esaI18n?.getLocale() === "zh";
+      if (nowEl) nowEl.textContent = new Date(now).toISOString();
+
+      const originElapsed = !Number.isNaN(generatedMs)
+        ? Math.max(0, Math.floor((now - generatedMs) / 1000))
+        : null;
+      const l1LiveAge =
+        probe && probe.age !== null
+          ? probe.age + Math.max(0, Math.floor((perfNow - probe.sampledAt) / 1000))
+          : null;
+      const snapshotSuperseded = Boolean(
+        probe && pageGenId && probe.generationId && pageGenId !== probe.generationId
+      );
+      const syncedWithL1 = Boolean(!snapshotSuperseded && l1LiveAge !== null);
+      const activeAge = syncedWithL1 ? l1LiveAge : originElapsed;
+      const isExpired = snapshotSuperseded || (activeAge !== null && activeAge >= ttl);
+      const pct = snapshotSuperseded
+        ? 100
+        : activeAge !== null
+          ? Math.min(100, Math.round((activeAge / ttl) * 100))
+          : 0;
+
+      if (badgeEl) {
+        if (snapshotSuperseded) {
+          badgeEl.textContent = isZh ? "L1 快照已更新" : "L1 Snapshot Updated";
+          badgeEl.className = "rounded-xs border border-amber-300 bg-amber-50 px-1.5 py-0.5 font-mono text-[10px] font-medium text-amber-800";
+        } else if (syncedWithL1) {
+          badgeEl.textContent = isZh ? "已对齐 L1 Age" : "Synced with L1 Age";
+          badgeEl.className = "rounded-xs border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 font-mono text-[10px] font-medium text-emerald-800";
+        } else if (probe) {
+          badgeEl.textContent = isZh ? "本地时钟估算（无 L1 Age 头）" : "Local Clock Est. (no L1 Age)";
+          badgeEl.className = "rounded-xs border border-[var(--border)] bg-[var(--surface-subtle)] px-1.5 py-0.5 font-mono text-[10px] font-medium text-[var(--ink-muted)]";
+        } else {
+          badgeEl.textContent = isZh ? "正在对齐 L1 Age…" : "Syncing L1 Age…";
+          badgeEl.className = "rounded-xs border border-[var(--border)] bg-[var(--surface-subtle)] px-1.5 py-0.5 font-mono text-[10px] font-medium text-[var(--ink-muted)]";
+        }
+      }
+      if (ageLabelEl) {
+        ageLabelEl.textContent = syncedWithL1
+          ? (isZh ? "L1 缓存年龄（Age）" : "L1 Cache Age")
+          : (isZh ? "源站快照耗时（本地估算）" : "Origin Snapshot (Local Est.)");
+      }
+      if (ageEl) ageEl.textContent = activeAge !== null ? `${activeAge}s` : "--";
+      if (originWrapEl) {
+        if (syncedWithL1 && originElapsed !== null) {
+          originWrapEl.classList.remove("hidden");
+          if (originLabelEl) originLabelEl.textContent = isZh ? "源站快照耗时（本地估算）" : "Origin Snapshot (Local Est.)";
+          if (originAgeEl) originAgeEl.textContent = `${originElapsed}s`;
+        } else {
+          originWrapEl.classList.add("hidden");
+        }
+      }
+      if (barEl) {
+        barEl.style.width = `${pct}%`;
+        barEl.className = `h-full transition-all duration-500 ${isExpired ? "bg-amber-600" : "bg-[var(--accent)]"}`;
+      }
+      if (statusEl) {
+        if (snapshotSuperseded && probe?.generationId) {
+          statusEl.textContent = isZh
+            ? `L1 已切换为新快照 ${probe.generationId}${l1LiveAge !== null ? `（Age ${l1LiveAge}s）` : ""} — 刷新页面查看`
+            : `L1 now serves newer snapshot ${probe.generationId}${l1LiveAge !== null ? ` (Age ${l1LiveAge}s)` : ""} — reload page to view`;
+        } else if (activeAge !== null) {
+          statusEl.textContent = isExpired
+            ? (isZh ? `已过期（${activeAge}s / ${ttl}s）— 刷新或按需更新` : `Expired (${activeAge}s / ${ttl}s) — reload or revalidate`)
+            : (isZh ? `有效期内（${activeAge}s / ${ttl}s）` : `Fresh (${activeAge}s / ${ttl}s)`);
+        }
+      }
+    }
+
+    window.addEventListener("esa-isr-probe-result", (event) => {
+      const detail = (event as CustomEvent<EsaIsrProbeResultDetail>).detail;
+      if (!detail || detail.path !== window.location.pathname) return;
+      probe = detail;
+      tick();
+    });
+    tick();
+    window.__esaI18n?.onChange(tick);
+    window.setInterval(tick, 500);
+
+    const MATRIX_NODES = [
+      { id: "hub", label: "Hub Page", url: "/revalidate", kind: "html", tags: "revalidate-demo, rev-shared, rev-hub" },
+      { id: "alpha", label: "Detail Alpha (Astro.cache)", url: "/revalidate/alpha", kind: "html", tags: "rev-shared, rev-group-a, rev-item-alpha, rev-qs" },
+      { id: "alpha-qs1", label: "Alpha (?tab=summary)", url: "/revalidate/alpha?tab=summary&v=1", kind: "html", tags: "rev-shared, rev-group-a, rev-item-alpha, rev-qs" },
+      { id: "alpha-qs2", label: "Alpha (?tab=detail)", url: "/revalidate/alpha?tab=detail&v=2", kind: "html", tags: "rev-shared, rev-group-a, rev-item-alpha, rev-qs" },
+      { id: "beta", label: "Detail Beta (Adapter Route)", url: "/revalidate/beta", kind: "html", tags: "rev-shared, rev-group-b, rev-item-beta" },
+      { id: "control", label: "Control Page", url: "/revalidate/control", kind: "html", tags: "rev-control (isolated)" },
+      { id: "feed-catalog", label: "Feed Catalog", url: "/api/revalidate-feed/catalog", kind: "json", tags: "rev-shared, rev-group-a, rev-data" },
+      { id: "feed-pricing", label: "Feed Pricing", url: "/api/revalidate-feed/pricing", kind: "json", tags: "rev-shared, rev-group-b, rev-data" },
+      { id: "feed-qs-cn", label: "Feed Query (cn)", url: "/api/revalidate-feed/query?region=cn&v=1", kind: "json", tags: "rev-shared, rev-qs, rev-data" },
+      { id: "feed-qs-us", label: "Feed Query (us)", url: "/api/revalidate-feed/query?region=us&v=2", kind: "json", tags: "rev-shared, rev-qs, rev-data" },
+      { id: "feed-control", label: "Feed Control", url: "/api/revalidate-feed/control", kind: "json", tags: "rev-control (isolated)" },
+    ];
+
+    const prevIds: Record<string, string | null> = {};
+    const matrixBody = document.getElementById("rev-matrix-body");
+    const matrixBtn = document.getElementById("rev-matrix-btn") as HTMLButtonElement | null;
+
+    function escapeHtml(text: string): string {
+      return text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+    }
+
+    async function probeAllNodes() {
+      if (matrixBtn) matrixBtn.disabled = true;
+      try {
+        const rows = await Promise.all(
+          MATRIX_NODES.map(async (node) => {
+            const res = await fetch(node.url, { method: "GET", cache: "no-store", credentials: "same-origin" });
+            const text = await res.text();
+            let generationId: string | null = null;
+            if (node.kind === "json") {
+              try {
+                generationId = (JSON.parse(text) as { generationId?: string }).generationId ?? null;
+              } catch { /* ignore */ }
+            } else {
+              generationId = text.match(/data-isr-generation-id="([^"]+)"/)?.[1] ?? null;
+            }
+            const cacheStatus = [res.headers.get("x-site-cache-status"), res.headers.get("x-esa-cache")].filter(Boolean).join(" / ") || "--";
+            const age = res.headers.get("age") ?? "--";
+            const old = prevIds[node.id];
+            const delta = old && generationId ? (old !== generationId ? "REFRESHED" : "UNCHANGED") : "--";
+            prevIds[node.id] = generationId;
+            return `<tr>` +
+              `<td class="whitespace-nowrap py-1.5 pr-3 font-semibold text-[var(--ink)]">${escapeHtml(node.label)}</td>` +
+              `<td class="whitespace-nowrap py-1.5 pr-3">${escapeHtml(node.url)}</td>` +
+              `<td class="py-1.5 pr-3 text-[10px] text-[var(--ink-muted)]">${escapeHtml(node.tags)}</td>` +
+              `<td class="whitespace-nowrap py-1.5 pr-3 font-semibold text-[var(--accent)]">${escapeHtml(generationId ?? "--")}</td>` +
+              `<td class="whitespace-nowrap py-1.5 pr-3">${escapeHtml(cacheStatus)} / ${escapeHtml(age)}s</td>` +
+              `<td class="whitespace-nowrap py-1.5 text-right">${delta === "REFRESHED" ? '<span class="rounded-xs bg-emerald-50 px-1.5 py-0.5 font-semibold text-emerald-700">REFRESHED</span>' : delta}</td>` +
+              `</tr>`;
+          })
+        );
+        if (matrixBody) matrixBody.innerHTML = rows.join("");
+      } finally {
+        if (matrixBtn) matrixBtn.disabled = false;
+      }
+    }
+
+    const tokenInput = document.getElementById("rev-token-input") as HTMLInputElement | null;
+    const autoProbeInput = document.getElementById("rev-auto-probe") as HTMLInputElement | null;
+    const reloadBtn = document.getElementById("rev-reload-btn");
+    const logWrap = document.getElementById("rev-log-wrap");
+    const logMeta = document.getElementById("rev-log-meta");
+    const logJson = document.getElementById("rev-log-json");
+    const actionButtons = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-rev-action]"));
+
+    async function runAction(action: string) {
+      const token = tokenInput?.value.trim() || "";
+      let endpoint = "";
+      let body: Record<string, unknown> = {};
+      const headers: Record<string, string> = { "Content-Type": "application/json" };
+
+      switch (action) {
+        case "astro-group-a": endpoint = "/api/revalidate/astro"; body = { mode: "tag", tag: "rev-group-a" }; break;
+        case "astro-shared": endpoint = "/api/revalidate/astro"; body = { mode: "tag", tag: "rev-shared" }; break;
+        case "astro-batch-tags": endpoint = "/api/revalidate/astro"; body = { mode: "tag", tags: ["rev-group-a", "rev-group-b"] }; break;
+        case "astro-path-beta": endpoint = "/api/revalidate/astro"; body = { mode: "path", path: "/revalidate/beta" }; break;
+        case "fn-batch-tags": endpoint = "/api/revalidate/functions"; body = { mode: "tag", tags: ["rev-group-a", "rev-group-b"] }; break;
+        case "fn-batch-paths": endpoint = "/api/revalidate/functions"; body = { mode: "path", paths: ["/revalidate/alpha", "/revalidate/beta", "/api/revalidate-feed/catalog"] }; break;
+        case "fn-qs": endpoint = "/api/revalidate/functions"; body = { mode: "path", path: "/api/revalidate-feed/query?region=cn&v=1" }; break;
+        case "ep-batch-tags": endpoint = "/__esa_revalidate"; body = { tags: ["rev-group-a", "rev-group-b"] }; headers["x-revalidate-token"] = token; break;
+        case "ep-batch-paths": endpoint = "/__esa_revalidate"; body = { paths: ["/revalidate/alpha", "/revalidate/beta"] }; headers["x-revalidate-token"] = token; break;
+        default: return;
+      }
+
+      actionButtons.forEach((b) => { b.disabled = true; });
+      const start = performance.now();
+      try {
+        const res = await fetch(endpoint, { method: "POST", headers, body: JSON.stringify(body) });
+        const text = await res.text();
+        let payload: unknown = text;
+        try { payload = JSON.parse(text); } catch { /* keep */ }
+        logWrap?.classList.remove("hidden");
+        if (logMeta) logMeta.textContent = `HTTP ${res.status} · ${action} (${endpoint} · ${Math.round(performance.now() - start)} ms)`;
+        if (logJson) logJson.textContent = JSON.stringify(payload, null, 2);
+        if (res.ok && autoProbeInput?.checked) {
+          window.dispatchEvent(new Event("esa-isr-probe"));
+          void probeAllNodes();
+        }
+      } finally {
+        actionButtons.forEach((b) => { b.disabled = false; });
+      }
+    }
+
+    actionButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const action = btn.dataset.revAction;
+        if (action) void runAction(action);
+      });
+    });
+    matrixBtn?.addEventListener("click", () => void probeAllNodes());
+    reloadBtn?.addEventListener("click", () => window.location.reload());
+  </script>
+</Layout>
