@@ -39,6 +39,10 @@ The page has a 60-second TTL and one application tag, `revalidate-demo`.
 Choose **Refresh by URL** or **Refresh by Tag**. The page checks the same URL
 without cookies and displays the old and new generation IDs when they differ.
 
+- **Astro · cache.invalidate()** (default) sends `POST /api/revalidate/astro` with
+  `{"mode":"path"}` or `{"mode":"tag"}`. The server calls
+  `await cache.invalidate({ path: '/revalidate' })` or `await cache.invalidate({ tags: ['revalidate-demo'] })`.
+  Only the demo page and its tag can be invalidated. Protect this endpoint before production use.
 - **@alicloud-esa/functions** calls `revalidateByPath('/revalidate')` or
   `revalidateByTag('revalidate-demo')` on the server. This public demo only
   accepts these two operations. Protect this endpoint before production use.

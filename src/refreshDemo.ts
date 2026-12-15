@@ -24,7 +24,9 @@ export function mountRefresh(root: HTMLElement) {
   function selectMethod() {
     const webhook = method.value === 'webhook';
     root.querySelector<HTMLElement>('[data-webhook]')!.hidden = !webhook;
-    root.querySelector<HTMLElement>('[data-sdk]')!.hidden = webhook;
+    root.querySelector<HTMLElement>('[data-server]')!.hidden = webhook;
+    root.querySelector<HTMLElement>('[data-native]')!.hidden = method.value !== 'native';
+    root.querySelector<HTMLElement>('[data-sdk]')!.hidden = method.value !== 'sdk';
     if (!webhook) token.value = '';
     status.textContent = '';
   }
@@ -47,7 +49,8 @@ export function mountRefresh(root: HTMLElement) {
       const payload = mode === 'path' ? { paths: ['/revalidate'] } : { tags: ['revalidate-demo'] };
       const headers = new Headers({ 'Content-Type': 'application/json' });
       if (webhook) headers.set('x-revalidate-token', token.value.trim());
-      const response = await fetch(webhook ? '/__esa_revalidate' : '/api/revalidate/functions', {
+      const endpoint = method.value === 'native' ? '/api/revalidate/astro' : '/api/revalidate/functions';
+      const response = await fetch(webhook ? '/__esa_revalidate' : endpoint, {
         method: 'POST', credentials: 'omit', redirect: 'error', headers, signal,
         body: JSON.stringify(webhook ? payload : { mode }),
       });
@@ -90,6 +93,14 @@ export function mountRefresh(root: HTMLElement) {
   });
   return () => controller.abort();
 }
+
+export const NATIVE = `// Inside an Astro API route: const { cache } = context;
+
+// URL
+await cache.invalidate({ path: '/revalidate' });
+
+// Tag
+await cache.invalidate({ tags: ['revalidate-demo'] });`;
 
 export const SDK = `import { revalidateByPath, revalidateByTag } from '@alicloud-esa/functions';
 

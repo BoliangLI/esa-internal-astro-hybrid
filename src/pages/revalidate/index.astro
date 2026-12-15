@@ -1,6 +1,6 @@
 ---
 import Layout from '../../layouts/Layout.astro';
-import { SDK, HOOK } from '../../refreshDemo';
+import { NATIVE, SDK, HOOK } from '../../refreshDemo';
 
 export const prerender = false;
 Astro.cache.set({ maxAge: 60, swr: 120, tags: ['revalidate-demo'] });
@@ -26,6 +26,7 @@ const generationId = crypto.randomUUID().slice(0, 8);
     </div>
     <label class="block text-sm font-medium"><span class="english">Method</span><span class="chinese">调用方式</span>
       <select class="mt-2 block w-full rounded-md border border-[var(--border)] bg-[var(--surface)] p-3 font-mono">
+        <option value="native">Astro · cache.invalidate()</option>
         <option value="sdk">@alicloud-esa/functions</option>
         <option value="webhook">Webhook</option>
       </select>
@@ -39,9 +40,10 @@ const generationId = crypto.randomUUID().slice(0, 8);
         <pre class="mt-2 overflow-x-auto rounded-md bg-slate-100 p-3 text-xs text-slate-900">{HOOK}</pre>
       </details>
     </div>
-    <details data-sdk="" class="text-sm">
+    <details data-server="" class="text-sm">
       <summary class="cursor-pointer"><span class="english">Server code</span><span class="chinese">查看服务端代码</span></summary>
-      <pre class="mt-2 overflow-x-auto rounded-md bg-slate-100 p-3 text-xs text-slate-900">{SDK}</pre>
+      <pre data-native="" class="mt-2 overflow-x-auto rounded-md bg-slate-100 p-3 text-xs text-slate-900">{NATIVE}</pre>
+      <pre data-sdk="" hidden class="mt-2 overflow-x-auto rounded-md bg-slate-100 p-3 text-xs text-slate-900">{SDK}</pre>
     </details>
     <div class="grid gap-3 sm:grid-cols-2">
       <button type="button" value="path" class="cursor-pointer rounded-md bg-blue-700 px-4 py-3 font-medium text-white hover:bg-blue-800 disabled:opacity-50"><span class="english">Refresh by URL</span><span class="chinese">按 URL 刷新</span></button>
