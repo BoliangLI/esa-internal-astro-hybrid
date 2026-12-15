@@ -231,7 +231,7 @@ import { messages } from "../i18n/messages";
       const res = await fetch(target, {
         method: "GET",
         cache: "no-store",
-        credentials: "same-origin",
+        credentials: "omit",
         headers: { Accept: accept || "text/html" },
       });
       const sampledAt = performance.now();

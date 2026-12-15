@@ -12,7 +12,7 @@ const { delayMs = 1100 } = Astro.props;
 await new Promise((resolve) => setTimeout(resolve, delayMs));
 const islandRenderedAt = new Date().toISOString();
 const islandId = crypto.randomUUID().slice(0, 8);
-const visits = (await Astro.session?.get("visits")) ?? 0;
+const visits = Number(Astro.cookies.get("esa_island_visits")?.value) || 0;
 ---
 
 <div class="rounded-sm border border-[var(--accent-border)] bg-[var(--accent-soft)]/50 p-5">

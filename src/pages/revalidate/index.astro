@@ -378,7 +378,7 @@ const generationId = crypto.randomUUID().slice(0, 8);
       try {
         const rows = await Promise.all(
           MATRIX_NODES.map(async (node) => {
-            const res = await fetch(node.url, { method: "GET", cache: "no-store", credentials: "same-origin" });
+            const res = await fetch(node.url, { method: "GET", cache: "no-store", credentials: "omit" });
             const text = await res.text();
             let generationId: string | null = null;
             if (node.kind === "json") {
@@ -439,7 +439,7 @@ const generationId = crypto.randomUUID().slice(0, 8);
       actionButtons.forEach((b) => { b.disabled = true; });
       const start = performance.now();
       try {
-        const res = await fetch(endpoint, { method: "POST", headers, body: JSON.stringify(body) });
+        const res = await fetch(endpoint, { method: "POST", credentials: "omit", headers, body: JSON.stringify(body) });
         const text = await res.text();
         let payload: unknown = text;
         try { payload = JSON.parse(text); } catch { /* keep */ }

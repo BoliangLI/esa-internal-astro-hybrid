@@ -48,6 +48,13 @@ if (Astro.request.method === "POST" && Astro.session) {
 const previousVisits = (await Astro.session?.get<number>("visits")) ?? 0;
 const visits = previousVisits + 1;
 Astro.session?.set("visits", visits);
+// The deferred island only needs the counter, never the session identifier.
+Astro.cookies.set("esa_island_visits", String(visits), {
+  path: "/_server-islands",
+  httpOnly: true,
+  sameSite: "lax",
+  secure: Astro.url.protocol === "https:",
+});
 
 const displayName = (await Astro.session?.get<string>("displayName")) ?? "Guest";
 const role = (await Astro.session?.get<string>("role")) ?? "viewer";

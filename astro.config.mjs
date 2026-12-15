@@ -8,6 +8,7 @@ import vue from "@astrojs/vue";
 
 export default defineConfig({
   output: "static",
+  session: { cookie: { path: "/session" } },
   integrations: [mdx(), react(), svelte(), vue()],
   adapter: esa({
     isr: {
