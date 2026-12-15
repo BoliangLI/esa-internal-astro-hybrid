@@ -69,7 +69,7 @@ const en = {
     "Declarative ISR configured centrally in astro.config.mjs via esa({ isr: { routes } }) with zero page-level cache code.",
   "overview.route.revalidate.mode": "Revalidate",
   "overview.route.revalidate.summary":
-    "60s ISR test page covering all 3 Astro refresh methods: native cache.invalidate(), @alicloud-esa/functions, and POST /__esa_revalidate.",
+    "Refresh /revalidate by URL or Tag using the SDK or Webhook.",
   "overview.route.ssr.mode": "SSR",
   "overview.route.ssr.summary":
     "Rendered dynamically per request with incoming header and query parameter inspection.",
@@ -402,7 +402,7 @@ const zh: Record<MessageKey, string> = {
     "在 astro.config.mjs 中通过 adapter: esa({ isr: { routes } }) 声明式配置 ISR，页面代码零缓存侵入。",
   "overview.route.revalidate.mode": "按需刷新",
   "overview.route.revalidate.summary":
-    "60 秒 ISR 按需刷新测试页，覆盖 Astro 全部三种刷新方式：原生 cache.invalidate()、@alicloud-esa/functions 与 POST /__esa_revalidate。",
+    "通过 SDK 或 Webhook，按 URL 或 Tag 刷新 /revalidate 页面。",
   "overview.route.ssr.mode": "SSR",
   "overview.route.ssr.summary":
     "每次请求动态渲染，实时展示入站请求头与查询参数。",

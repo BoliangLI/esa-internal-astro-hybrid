@@ -18,11 +18,6 @@ export default defineConfig({
           swr: 60,
           tags: ["isr-route-demo"],
         },
-        "/revalidate/beta": {
-          expiration: 60,
-          swr: 120,
-          tags: ["rev-shared", "rev-group-b", "rev-item-beta"],
-        },
       },
     },
     headers: [
